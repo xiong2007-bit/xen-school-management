@@ -34,9 +34,27 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) { setAuthLoading(false); return; }
-    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setAuthLoading(false); });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
-    return () => listener.subscription.unsubscribe();
+    let active = true;
+    supabase.auth.getSession()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) setAuthError("Your session could not be restored. Please sign in again.");
+        setSession(data.session);
+      })
+      .catch(() => {
+        if (active) setAuthError("Your session could not be restored. Please sign in again.");
+      })
+      .finally(() => { if (active) setAuthLoading(false); });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      if (!next) {
+        setSchools([]);
+        setSchoolId("");
+        setSchoolData(null);
+        setSearch("");
+      }
+    });
+    return () => { active = false; listener.subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {
@@ -50,7 +68,7 @@ export default function App() {
         if (error) { setDataError(error.message); return; }
         const list = (data || []) as School[];
         setSchools(list);
-        setSchoolId(current => current || list[0]?.id || "");
+        setSchoolId(current => list.some(item => item.id === current) ? current : (list[0]?.id || ""));
       });
     return () => { active = false; setLoadingSchools(false); };
   }, [session]);
@@ -113,15 +131,42 @@ export default function App() {
   async function signUp() {
     setAuthError(""); setAuthMessage("");
     if (!supabase) return;
-    const { error } = await supabase.auth.signUp({ email, password });
-    if (error) setAuthError(error.message); else setAuthMessage("Account created. Check your email to confirm, then sign in.");
+    const { error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { emailRedirectTo: window.location.origin }
+    });
+    if (error) setAuthError(error.message);
+    else setAuthMessage("Account created. Check your email to confirm, then sign in.");
   }
-  async function signOut() { await supabase?.auth.signOut(); setSession(null); setSchoolData(null); }
+  async function resetPassword() {
+    setAuthError(""); setAuthMessage("");
+    if (!supabase) return;
+    if (!email.trim()) {
+      setAuthError("Enter your email address first so we can send a password-reset link.");
+      return;
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: window.location.origin
+    });
+    if (error) setAuthError(error.message);
+    else setAuthMessage("If an account exists for that email, a password-reset link has been sent.");
+  }
+  async function signOut() {
+    const { error } = await supabase!.auth.signOut();
+    if (error) { setAuthError(error.message); return; }
+    setSession(null);
+    setSchools([]);
+    setSchoolId("");
+    setSchoolData(null);
+    setSearch("");
+    setPassword("");
+  }
   async function refresh() { if (schoolId) { setLoadingData(true); try { setSchoolData(await loadSchoolWorkspace(schoolId)); setDataError(""); } catch(e:any) { setDataError(e.message); } finally { setLoadingData(false); } } }
 
   if (!supabaseConfigured) return <SetupScreen />;
   if (authLoading) return <div className="loading-screen"><Loader2 className="spin" size={24}/> Loading secure session…</div>;
-  if (!session) return <LoginScreen email={email} password={password} setEmail={setEmail} setPassword={setPassword} signIn={signIn} signUp={signUp} authError={authError} authMessage={authMessage}/>;
+  if (!session) return <LoginScreen email={email} password={password} setEmail={setEmail} setPassword={setPassword} signIn={signIn} signUp={signUp} resetPassword={resetPassword} authError={authError} authMessage={authMessage}/>;
 
   if (loadingSchools) return <div className="loading-screen"><Loader2 className="spin" size={24}/> Loading school access…</div>;
   if (schools.length === 0) return <SchoolOnboarding email={session.user.email || ""} createSchool={createSchool} loading={creatingSchool} error={onboardingError} signOut={signOut}/>;
@@ -130,7 +175,7 @@ export default function App() {
     <aside className={mobileMenu ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark"><GraduationCap size={22}/></div><div><strong>XEN</strong><span>SCHOOL MANAGEMENT</span></div></div>
       <div className="workspace-label">WORKSPACE</div>
-      <button className="school-picker" onClick={() => setTab("settings")}><div className="school-avatar">{school ? initials(school.display_name) : "XS"}</div><div className="school-name"><strong>{school?.display_name || "Select a school"}</strong><small>{school?.status || "No school assigned"}</small></div><ChevronDown size={15}/></button>
+      <label className="school-picker" aria-label="Select school workspace"><div className="school-avatar">{school ? initials(school.display_name) : "XS"}</div><div className="school-name"><strong>{school?.display_name || "Select a school"}</strong><small>{school?.status || "No school assigned"}</small></div><ChevronDown size={15}/><select aria-label="Switch school workspace" value={schoolId} onChange={event => { setSchoolId(event.target.value); setSchoolData(null); setSearch(""); setTab("overview"); }}><option value="" disabled>Select a school</option>{schools.map(item => <option key={item.id} value={item.id}>{item.display_name}</option>)}</select></label>
       <div className="nav-label">SCHOOL</div>
       <nav>{nav.map(item => { const Icon=item.icon; return <button key={item.id} className={tab===item.id?"nav-item active":"nav-item"} onClick={()=>{setTab(item.id);setMobileMenu(false);}}><Icon size={18}/><span>{item.label}</span>{item.id==="students"&&<span className="nav-count">{students.length}</span>}</button>; })}</nav>
       <div className="sidebar-bottom"><div className="secure-note"><ShieldCheck size={17}/><span>Protected by tenant access controls</span></div><button className="nav-item"><CircleHelp size={18}/><span>Help & support</span></button><div className="profile"><div className="avatar">{initials(session.user.email||"X")}</div><div className="profile-info"><strong>{session.user.email}</strong><small>Signed in</small></div><button className="icon-button" title="Sign out" onClick={signOut}><LogOut size={17}/></button></div></div>
@@ -173,7 +218,7 @@ function SchoolOnboarding({email,createSchool,loading,error,signOut}:any){
 }
 function SetupScreen(){return <div className="setup-screen"><div className="login-card"><Brand/><div className="login-heading"><h1>Configure your workspace</h1><p>Set the Supabase project connection to begin.</p></div><div className="notice"><AlertCircle size={18}/><div><strong>Environment variables are missing</strong><p>Create <code>apps/web/.env</code> from <code>.env.example</code> and set your Supabase URL and publishable key. Never add a service-role key to this app.</p></div></div><div className="setup-steps"><p><b>1.</b> Copy the example env file.</p><p><b>2.</b> Add the Supabase project URL.</p><p><b>3.</b> Add the publishable key.</p><p><b>4.</b> Restart the dev server.</p></div></div></div>}
 function Brand(){return <div className="brand login-brand"><div className="brand-mark"><GraduationCap size={22}/></div><div><strong>XEN</strong><span>SCHOOL MANAGEMENT</span></div></div>}
-function LoginScreen({email,password,setEmail,setPassword,signIn,signUp,authError,authMessage}:any){return <div className="login-screen"><div className="login-card"><Brand/><div className="login-heading"><div className="eyebrow">YOUR SCHOOL, CONNECTED</div><h1>Welcome back</h1><p>Sign in to your school workspace.</p></div><form onSubmit={signIn} className="login-form"><label>Email address<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@school.org"/></label><label>Password<input type="password" autoComplete="current-password" minLength={6} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password"/></label><button className="btn-primary full" type="submit">Sign in <ArrowUpRight size={16}/></button><button className="btn-secondary full" type="button" onClick={signUp}>Create account</button></form>{authError&&<div className="auth-error">{authError}</div>}{authMessage&&<div className="auth-success">{authMessage}</div>}<div className="login-foot"><LockKeyhole size={14}/> Secure authentication by Supabase</div></div><div className="login-aside"><div className="aside-glow"/><div className="aside-content"><div className="aside-tag">XEN TECHNOLOGIES · EDUCATION</div><h2>One connected<br/><span>school ecosystem.</span></h2><p>From attendance to academic progress, bring your school operations together in one secure workspace.</p><div className="aside-feature"><span><Users size={18}/></span> Learner information & records</div><div className="aside-feature"><span><CalendarCheck size={18}/></span> Attendance & daily operations</div><div className="aside-feature"><span><BookOpen size={18}/></span> Classes & academic structure</div></div><div className="aside-footer">Built for schools in Zimbabwe and beyond.</div></div></div>}
+function LoginScreen({email,password,setEmail,setPassword,signIn,signUp,resetPassword,authError,authMessage}:any){return <div className="login-screen"><div className="login-card"><Brand/><div className="login-heading"><div className="eyebrow">YOUR SCHOOL, CONNECTED</div><h1>Welcome back</h1><p>Sign in to your school workspace.</p></div><form onSubmit={signIn} className="login-form"><label>Email address<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@school.org"/></label><label>Password<input type="password" autoComplete="current-password" minLength={6} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password"/></label><button className="btn-primary full" type="submit">Sign in <ArrowUpRight size={16}/></button><button className="btn-secondary full" type="button" onClick={signUp}>Create account</button><button className="onboarding-signout" type="button" onClick={resetPassword}>Forgot your password?</button></form>{authError&&<div className="auth-error">{authError}</div>}{authMessage&&<div className="auth-success">{authMessage}</div>}<div className="login-foot"><LockKeyhole size={14}/> Secure authentication by Supabase</div></div><div className="login-aside"><div className="aside-glow"/><div className="aside-content"><div className="aside-tag">XEN TECHNOLOGIES · EDUCATION</div><h2>One connected<br/><span>school ecosystem.</span></h2><p>From attendance to academic progress, bring your school operations together in one secure workspace.</p><div className="aside-feature"><span><Users size={18}/></span> Learner information & records</div><div className="aside-feature"><span><CalendarCheck size={18}/></span> Attendance & daily operations</div><div className="aside-feature"><span><BookOpen size={18}/></span> Classes & academic structure</div></div><div className="aside-footer">Built for schools in Zimbabwe and beyond.</div></div></div>}
 function Overview({school,students,classes,attendance,rate,loading}:any){return <><div className="welcome-card"><div className="welcome-copy"><div className="welcome-tag"><span/> SCHOOL WORKSPACE</div><h2>{school?.display_name||"Welcome to XEN School"}</h2><p>{school? "Your school workspace overview. Use the sidebar to navigate administration modules.":"Your school workspace is ready to be provisioned."}</p></div><div className="welcome-art"><div className="art-circle"><GraduationCap size={54}/></div><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/></div></div><div className="metrics-grid"><Metric icon={Users} label="Learners" value={students.length} detail="Visible in your school" color="blue"/><Metric icon={BookOpen} label="Classes" value={classes.length} detail="Active class records" color="violet"/><Metric icon={CalendarCheck} label="Attendance records" value={attendance.length} detail="Recent records loaded" color="green"/><Metric icon={Activity} label="Attendance trend" value={rate===null?"—":rate+"%"} detail="Based on loaded records" color="amber"/></div><div className="content-grid"><div className="panel"><div className="panel-head"><div><h3>Recent learners</h3><p>Latest learner records in your workspace</p></div><button className="text-link" onClick={()=>window.dispatchEvent(new CustomEvent("xen-tab",{detail:"students"}))}>View all <ArrowUpRight size={14}/></button></div>{loading?<EmptyState message="Loading records…"/>:students.length?<StudentTable students={students.slice(0,5)}/>:<EmptyState message="Learner records will appear here once registered."/>}</div><div className="panel"><div className="panel-head"><div><h3>Quick overview</h3><p>Workspace status</p></div></div><div className="overview-list"><OverviewRow label="School status" value={school?.status||"Not assigned"} status={school?.status==="active"}/><OverviewRow label="Country" value={school?.country_code||"—"}/><OverviewRow label="Currency" value={school?.default_currency||"—"}/><OverviewRow label="Timezone" value={school?.timezone||"—"}/></div><div className="panel-note"><ShieldCheck size={16}/> School data is filtered by your authenticated access.</div></div></div><div className="bottom-note"><span className="status-dot"/> Connected to the XEN school platform <span>·</span> Data is protected by row-level security</div></>}
 function Metric({icon:Icon,label,value,detail,color}:any){return <div className="metric-card"><div className={"metric-icon "+color}><Icon size={18}/></div><div className="metric-label">{label}</div><div className="metric-value">{value}</div><div className="metric-detail">{detail}</div></div>}
 function OverviewRow({label,value,status}:any){return <div className="overview-row"><span>{label}</span><strong>{status&&<i className="status-dot"/>}{value}</strong></div>}
