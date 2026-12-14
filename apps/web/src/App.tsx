@@ -20,6 +20,7 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [authMessage, setAuthMessage] = useState("");
+  const [recoveryMode, setRecoveryMode] = useState(false);
   const [tab, setTab] = useState<Tab>("overview");
   const [schools, setSchools] = useState<School[]>([]);
   const [loadingSchools, setLoadingSchools] = useState(false);
@@ -45,7 +46,8 @@ export default function App() {
         if (active) setAuthError("Your session could not be restored. Please sign in again.");
       })
       .finally(() => { if (active) setAuthLoading(false); });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === "PASSWORD_RECOVERY") setRecoveryMode(true);
       setSession(next);
       if (!next) {
         setSchools([]);
@@ -152,6 +154,14 @@ export default function App() {
     if (error) setAuthError(error.message);
     else setAuthMessage("If an account exists for that email, a password-reset link has been sent.");
   }
+  async function updatePassword(nextPassword: string) {
+    setAuthError(""); setAuthMessage("");
+    if (!supabase) return;
+    const { error } = await supabase.auth.updateUser({ password: nextPassword });
+    if (error) { setAuthError(error.message); return; }
+    setRecoveryMode(false);
+    setAuthMessage("Your password has been updated. You are now signed in.");
+  }
   async function signOut() {
     const { error } = await supabase!.auth.signOut();
     if (error) { setAuthError(error.message); return; }
@@ -166,6 +176,7 @@ export default function App() {
 
   if (!supabaseConfigured) return <SetupScreen />;
   if (authLoading) return <div className="loading-screen"><Loader2 className="spin" size={24}/> Loading secure session…</div>;
+  if (recoveryMode && session) return <PasswordRecoveryScreen onSubmit={updatePassword} error={authError} message={authMessage}/>;
   if (!session) return <LoginScreen email={email} password={password} setEmail={setEmail} setPassword={setPassword} signIn={signIn} signUp={signUp} resetPassword={resetPassword} authError={authError} authMessage={authMessage}/>;
 
   if (loadingSchools) return <div className="loading-screen"><Loader2 className="spin" size={24}/> Loading school access…</div>;
@@ -216,6 +227,7 @@ function SchoolOnboarding({email,createSchool,loading,error,signOut}:any){
   <button className="btn-primary full" type="submit" disabled={loading}>{loading?<><Loader2 className="spin" size={16}/> Creating workspace…</>:"Create school workspace"}</button>
   </form><button className="onboarding-signout" onClick={signOut}>Sign out</button><div className="login-foot"><ShieldCheck size={14}/> Email verification required · Tenant access protected</div></div></div>;
 }
+function PasswordRecoveryScreen({onSubmit,error,message}:any){const [password,setPassword]=useState("");const [confirm,setConfirm]=useState("");return <div className="setup-screen"><div className="login-card"><Brand/><div className="login-heading"><h1>Choose a new password</h1><p>Use at least 8 characters for your new password.</p></div><form className="login-form" onSubmit={e=>{e.preventDefault();if(password.length<8)return;if(password!==confirm)return;onSubmit(password);}}><label>New password<input type="password" autoComplete="new-password" minLength={8} required value={password} onChange={e=>setPassword(e.target.value)}/></label><label>Confirm new password<input type="password" autoComplete="new-password" minLength={8} required value={confirm} onChange={e=>setConfirm(e.target.value)}/></label>{password&&confirm&&password!==confirm&&<div className="auth-error">The passwords do not match.</div>}{error&&<div className="auth-error">{error}</div>}{message&&<div className="auth-success">{message}</div>}<button className="btn-primary full" type="submit" disabled={password.length<8||password!==confirm}>Update password</button></form></div></div>}
 function SetupScreen(){return <div className="setup-screen"><div className="login-card"><Brand/><div className="login-heading"><h1>Configure your workspace</h1><p>Set the Supabase project connection to begin.</p></div><div className="notice"><AlertCircle size={18}/><div><strong>Environment variables are missing</strong><p>Create <code>apps/web/.env</code> from <code>.env.example</code> and set your Supabase URL and publishable key. Never add a service-role key to this app.</p></div></div><div className="setup-steps"><p><b>1.</b> Copy the example env file.</p><p><b>2.</b> Add the Supabase project URL.</p><p><b>3.</b> Add the publishable key.</p><p><b>4.</b> Restart the dev server.</p></div></div></div>}
 function Brand(){return <div className="brand login-brand"><div className="brand-mark"><GraduationCap size={22}/></div><div><strong>XEN</strong><span>SCHOOL MANAGEMENT</span></div></div>}
 function LoginScreen({email,password,setEmail,setPassword,signIn,signUp,resetPassword,authError,authMessage}:any){return <div className="login-screen"><div className="login-card"><Brand/><div className="login-heading"><div className="eyebrow">YOUR SCHOOL, CONNECTED</div><h1>Welcome back</h1><p>Sign in to your school workspace.</p></div><form onSubmit={signIn} className="login-form"><label>Email address<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@school.org"/></label><label>Password<input type="password" autoComplete="current-password" minLength={6} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password"/></label><button className="btn-primary full" type="submit">Sign in <ArrowUpRight size={16}/></button><button className="btn-secondary full" type="button" onClick={signUp}>Create account</button><button className="onboarding-signout" type="button" onClick={resetPassword}>Forgot your password?</button></form>{authError&&<div className="auth-error">{authError}</div>}{authMessage&&<div className="auth-success">{authMessage}</div>}<div className="login-foot"><LockKeyhole size={14}/> Secure authentication by Supabase</div></div><div className="login-aside"><div className="aside-glow"/><div className="aside-content"><div className="aside-tag">XEN TECHNOLOGIES · EDUCATION</div><h2>One connected<br/><span>school ecosystem.</span></h2><p>From attendance to academic progress, bring your school operations together in one secure workspace.</p><div className="aside-feature"><span><Users size={18}/></span> Learner information & records</div><div className="aside-feature"><span><CalendarCheck size={18}/></span> Attendance & daily operations</div><div className="aside-feature"><span><BookOpen size={18}/></span> Classes & academic structure</div></div><div className="aside-footer">Built for schools in Zimbabwe and beyond.</div></div></div>}
