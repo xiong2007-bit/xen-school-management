@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Plus, Search, RefreshCw, UserRound, Users, BriefcaseBusiness, X } from "lucide-react";
-import { supabase } from "../lib/supabase";
+import { supabase } from "../../lib/supabase";
 
 type Section = "students" | "guardians" | "staff";
 type PersonRow = Record<string, any>;
