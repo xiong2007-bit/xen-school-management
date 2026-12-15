@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Activity, ArrowUpRight, BookOpen, CalendarCheck, GraduationCap, LayoutDashboard, LogOut, Search, ShieldCheck, Users , ChevronDown, CircleHelp, Bell, Menu, School as SchoolIcon, LockKeyhole, AlertCircle, Loader2, RefreshCw, X } from "lucide-react";
 import { supabase, supabaseConfigured, loadSchoolWorkspace, type School, type Student, type SchoolClass, type Attendance } from "./lib/supabase";
+import PeopleManagement from "./features/people/PeopleManagement";
 
-type Tab = "overview" | "students" | "classes" | "attendance" | "settings";
+type Tab = "overview" | "students" | "guardians" | "staff" | "classes" | "attendance" | "settings";
 const nav = [
   { id: "overview" as Tab, label: "Overview", icon: LayoutDashboard },
   { id: "students" as Tab, label: "Students", icon: Users },
+  { id: "guardians" as Tab, label: "Guardians", icon: Users },
+  { id: "staff" as Tab, label: "Staff", icon: Users },
   { id: "classes" as Tab, label: "Classes", icon: BookOpen },
   { id: "attendance" as Tab, label: "Attendance", icon: CalendarCheck },
   { id: "settings" as Tab, label: "School setup", icon: SchoolIcon }
@@ -194,12 +197,14 @@ export default function App() {
     <main className="main">
       <header className="topbar"><button className="icon-button menu-button" onClick={()=>setMobileMenu(!mobileMenu)}><Menu size={20}/></button><div className="crumb"><span>Workspace</span><span className="slash">/</span><strong>{nav.find(n=>n.id===tab)?.label}</strong></div><div className="top-actions"><div className="env-pill"><span/>Live connection</div><button className="icon-button" title="Notifications"><Bell size={18}/></button></div></header>
       <div className="page">
-        <div className="page-heading"><div><div className="eyebrow">SCHOOL ADMINISTRATION</div><h1>{tab==="overview"?"Good day.":nav.find(n=>n.id===tab)?.label}</h1><p>{tab==="overview"?"Here’s what’s happening in your school today.":tab==="students"?"Manage learner records and enrolment information.":tab==="classes"?"View your classes and capacity.":tab==="attendance"?"Monitor attendance records and trends.":"Manage school profile and workspace settings."}</p></div><div className="heading-actions"><button className="btn-secondary" onClick={refresh}><RefreshCw size={15}/> Refresh</button><span className="date-chip">{new Date().toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})}</span></div></div>
+        <div className="page-heading"><div><div className="eyebrow">SCHOOL ADMINISTRATION</div><h1>{tab==="overview"?"Good day.":nav.find(n=>n.id===tab)?.label}</h1><p>{tab==="overview"?"Here’s what’s happening in your school today.":tab==="students"?"Register and maintain learner records.":tab==="guardians"?"Manage guardians and learner relationships.":tab==="staff"?"Manage staff profiles and employment.":tab==="classes"?"View your classes and capacity.":tab==="attendance"?"Monitor attendance records and trends.":"Manage school profile and workspace settings."}</p></div><div className="heading-actions"><button className="btn-secondary" onClick={refresh}><RefreshCw size={15}/> Refresh</button><span className="date-chip">{new Date().toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})}</span></div></div>
         {!school && <div className="notice"><AlertCircle size={18}/><div><strong>No school workspace found</strong><p>Your account is authenticated, but it is not yet linked to a school. School creation and membership setup will be enabled after secure onboarding policies are deployed.</p></div></div>}
         {dataError && <div className="notice error"><AlertCircle size={18}/><div><strong>Workspace data could not load</strong><p>{dataError}</p></div></div>}
         {loadingData && <div className="loading-inline"><Loader2 size={18} className="spin"/> Syncing school records…</div>}
         {tab==="overview"&&<Overview school={school} students={students} classes={classes} attendance={attendance} rate={attendanceRate} loading={loadingData}/>}
-        {tab==="students"&&<Students students={filteredStudents} search={search} setSearch={setSearch}/>}
+        {tab==="students"&&<PeopleManagement schoolId={schoolId} section="students"/>}
+        {tab==="guardians"&&<PeopleManagement schoolId={schoolId} section="guardians"/>}
+        {tab==="staff"&&<PeopleManagement schoolId={schoolId} section="staff"/>}
         {tab==="classes"&&<Classes classes={filteredClasses} search={search} setSearch={setSearch}/>}
         {tab==="attendance"&&<AttendanceView records={attendance}/>}
         {tab==="settings"&&<SchoolSettings school={school}/>}
