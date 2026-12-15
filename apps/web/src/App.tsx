@@ -118,7 +118,7 @@ export default function App() {
       if (error) throw error;
       const row = Array.isArray(data) ? data[0] : data;
       if (!row?.school_id) throw new Error("School creation returned no school ID.");
-      const { data: created, error: readError } = await supabase.from("schools").select("id,slug,legal_name,display_name,country_code,default_currency,timezone,status").eq("id",row.school_id).single();
+      const { data: created, error: readError } = await supabase.from("schools").select("id,school_code,slug,legal_name,display_name,country_code,default_currency,timezone,status").eq("id",row.school_id).single();
       if (readError) throw readError;
       setSchools(current => [...current,created as School]);
       setSchoolId(row.school_id);
