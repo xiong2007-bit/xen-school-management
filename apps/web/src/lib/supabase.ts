@@ -9,7 +9,7 @@ export const supabase = supabaseConfigured ? createClient(url!, key!, {
 }) : null;
 
 export type School = {
-  id: string; slug: string; legal_name: string; display_name: string;
+  id: string; school_code: string; slug: string; legal_name: string; display_name: string;
   country_code: string; default_currency: string; timezone: string; status: string;
 };
 export type Student = {
