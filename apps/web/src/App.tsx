@@ -66,7 +66,7 @@ export default function App() {
     if (!session || !supabase) { setSchools([]); setSchoolId(""); return; }
     let active = true;
     setLoadingSchools(true);
-    supabase.from("schools").select("id,slug,legal_name,display_name,country_code,default_currency,timezone,status").order("display_name")
+    supabase.from("schools").select("id,school_code,slug,legal_name,display_name,country_code,default_currency,timezone,status").order("display_name")
       .then(({ data, error }) => {
         if (!active) return;
         setLoadingSchools(false);
@@ -202,9 +202,9 @@ export default function App() {
         {dataError && <div className="notice error"><AlertCircle size={18}/><div><strong>Workspace data could not load</strong><p>{dataError}</p></div></div>}
         {loadingData && <div className="loading-inline"><Loader2 size={18} className="spin"/> Syncing school records…</div>}
         {tab==="overview"&&<Overview school={school} students={students} classes={classes} attendance={attendance} rate={attendanceRate} loading={loadingData}/>}
-        {tab==="students"&&<PeopleManagement schoolId={schoolId} section="students"/>}
-        {tab==="guardians"&&<PeopleManagement schoolId={schoolId} section="guardians"/>}
-        {tab==="staff"&&<PeopleManagement schoolId={schoolId} section="staff"/>}
+        {tab==="students"&&<PeopleManagement schoolId={schoolId} schoolCode={school?.school_code||""} section="students"/>}
+        {tab==="guardians"&&<PeopleManagement schoolId={schoolId} schoolCode={school?.school_code||""} section="guardians"/>}
+        {tab==="staff"&&<PeopleManagement schoolId={schoolId} schoolCode={school?.school_code||""} section="staff"/>}
         {tab==="classes"&&<Classes classes={filteredClasses} search={search} setSearch={setSearch}/>}
         {tab==="attendance"&&<AttendanceView records={attendance}/>}
         {tab==="settings"&&<SchoolSettings school={school}/>}
