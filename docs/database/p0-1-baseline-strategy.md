@@ -107,3 +107,16 @@ When approved, the operation should mark only the new baseline version as applie
 ## 8. P0.1 exit criteria
 
 P0.1 is accepted only when the current-state baseline can be replayed from empty state, the result matches the live catalog and intended ACLs, the migration bridge is documented and tested, the existing production ledger is preserved, and the owner-approved production history repair is completed safely.
+
+
+### ACL details that the baseline must preserve or explicitly supersede
+
+The current live ACLs are broader than the people-table RLS policy model alone might suggest:
+
+- `anon` and `authenticated` have broad table-level write/maintenance privileges on public tables, with RLS acting as the row gate.
+- `staff_employment` SELECT is deliberately column-restricted for authenticated users; `restricted_notes` must remain unreadable to them.
+- `private` schema USAGE is granted to authenticated users only; not anon or service_role.
+- Public default ACLs for postgres and supabase_admin grant broad table, sequence and function privileges to the standard API roles. PostgreSQL 17's `MAINTAIN` privilege appears in the table default ACL.
+- Application function EXECUTE grants are not uniform and must be reproduced from catalog evidence, not a blanket `GRANT EXECUTE ON ALL FUNCTIONS`.
+
+The baseline must either reproduce these exact ACLs or depend on a separately reviewed P0.2 security migration that intentionally changes them. Do not silently tighten or widen privileges while reconstructing migration history.
