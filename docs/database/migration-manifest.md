@@ -4,7 +4,7 @@
 
 ## Baseline distinction
 
-The live project bootstrap status records 13 applied migration-history entries and 209 public tables with RLS enabled. The original 12 bootstrap migration sources are not fully mirrored as authored SQL in the repository; one verified school-owner provisioning migration is committed, and catalog-reconstructed snapshot files are not executable migrations. Clean replay is not verified. The D01–D19 groups below are a proposed future normalized design sequence and must be reconciled with the live baseline before any new SQL. See [live-project-bootstrap-status.md](live-project-bootstrap-status.md).
+The live project has 17 applied migration-history entries, 209 public tables with RLS enabled, 183 public policies and one private counter table. The repository contains four substantive migration files; the original twelve bootstrap SQL sources are not present in repository history, the provisioning migration has a version mismatch/body drift, and two live identifier migrations are represented by one combined file. Catalog-reconstructed snapshots are evidence only, not executable migrations. Clean replay is not verified. The D01–D19 groups below are a proposed future normalized design sequence and must be reconciled with the live baseline before any new SQL. See [live-project-bootstrap-status.md](live-project-bootstrap-status.md), [P0.1 reconciliation report](p0-1-migration-reconciliation-report.md) and [P0.1 baseline strategy](p0-1-baseline-strategy.md).
 
 ## Manifest conventions
 
