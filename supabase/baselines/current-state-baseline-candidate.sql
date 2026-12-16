@@ -3,8 +3,6 @@
 -- NOT AN ACTIVE MIGRATION. NOT VALIDATED BY A CLEAN REPLAY YET.
 -- Apply only in a disposable local Supabase/PostgreSQL environment for verification.
 -- Contains schema and approved global reference seed only; no production tenant records.
-BEGIN;
-
 -- Supabase-managed schemas/extensions are prerequisites of the target Supabase stack.
 CREATE SCHEMA IF NOT EXISTS extensions;
 CREATE SCHEMA IF NOT EXISTS private;
@@ -4447,5 +4445,3 @@ $$;
 
 -- Ensure the generated identifier sequence inherits the same public API-role privileges.
 GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
-
-COMMIT;
