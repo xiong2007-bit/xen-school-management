@@ -256,3 +256,19 @@ The evidence supports the following classification:
 | 20261215081432 and 20261215081534 identifier migrations | One combined file at `20261215103000` | Current-state implementation represented, but original per-migration source/version provenance is not preserved |
 
 The four reconstructed snapshots are useful catalog evidence and largely match the pre-Phase-2 table/constraint/index baseline. They are not the complete current schema on their own. The current baseline must combine verified snapshot objects with the post-snapshot migrations and must preserve the exact live policy/function/trigger state.
+
+
+## 2.8 Privilege and default-ACL inventory
+
+A read-only ACL inspection found:
+
+- `public` schema: `anon`, `authenticated` and `service_role` have USAGE but not CREATE.
+- `private` schema: only `authenticated` has application USAGE; `anon` and `service_role` do not.
+- Public table privileges are broad: `anon` and `authenticated` have table-level INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES and TRIGGER on the 209 public tables; SELECT is granted on 208 tables. `service_role` has all listed table privileges on all 209 public tables. RLS remains the row-level access control.
+- `staff_employment` is the exception for SELECT: table-level SELECT is revoked from `anon` and `authenticated`; authenticated users receive SELECT only on the approved non-restricted columns. `restricted_notes` is not selectable by authenticated users. This column-level restriction must survive any baseline restore.
+- Public default ACLs exist for both `postgres` and `supabase_admin`. They grant broad table privileges (including PostgreSQL 17's `MAINTAIN` privilege), sequence privileges and function EXECUTE to the standard API roles. The exact default ACLs must be captured and reviewed; do not assume the restore target's defaults are identical.
+- The six application functions have distinct EXECUTE grants: `private.is_school_member` and `private.has_school_permission` are executable by authenticated users; the provisioning RPC is executable by authenticated and service roles; the student-number and reassignment trigger functions have restricted grants; `public.assign_school_code` retains default PUBLIC/anon/authenticated/service-role EXECUTE.
+- The live application objects are owned by `postgres`; `public` schema is owned by `pg_database_owner`, and `private` by `postgres`.
+
+The four reconstructed snapshot SQL files contain no GRANT, REVOKE or ALTER DEFAULT PRIVILEGES statements. This is an additional reason they cannot be used alone as a clean-install baseline. The broad grants are recorded here for parity only; they are a separate P0.2 security-review item and must not be silently tightened or widened during P0.1.
+
