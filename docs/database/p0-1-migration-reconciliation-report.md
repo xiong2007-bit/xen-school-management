@@ -113,8 +113,8 @@ The current documentation still describes 13 migrations, 171 policies and no sch
 1. Preserve the production database and its existing data; do not reset or rewrite migration history.
 2. Capture a fresh schema-only baseline from the live catalog, including schemas, extensions, tables, columns, defaults, constraints, indexes, sequences, policies, grants, functions, triggers, views and reference data. Use an explicitly remote-targeted, read-only dump for this capture; Supabase CLI v3 database commands default to local unless a remote target is specified.
 3. Do not use `supabase db pull` against production as a casual export step: the documented workflow creates a baseline migration and records it as applied in the remote migration history. Any such ledger change requires its own reviewed change plan and explicit approval.
-3. Capture migration-ledger rows independently and verify the apparent duplicate/mislabelled seed entry before finalising the version/name manifest.
-4. Record row counts and integrity checks for the live school, student, guardian, staff and enrolment records.
+4. Capture migration-ledger rows independently and verify every version/name pair before finalising the manifest.
+5. Record row counts and integrity checks for the live school, student, guardian, staff and enrolment records.
 
 ### Phase B — Recover and classify sources
 
