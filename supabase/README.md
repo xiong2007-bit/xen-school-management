@@ -70,6 +70,10 @@ The four files in `supabase/schema-snapshot/` are catalog-reconstructed evidence
 - Use an explicitly remote-targeted schema dump for evidence capture; avoid `db pull` as an export shortcut because it can record a new migration-history entry.
 - Preserve the existing school/student/guardian/staff data.
 
+## Baseline candidate status
+
+A current-state baseline candidate is stored in `supabase/baselines/current-state-baseline-candidate.sql`, outside the active migration directory. It is not yet validated and must not be applied to production. A local disposable replay workflow and catalog/ACL assertions are included in this remediation branch. The 17-entry migration-history bridge has not yet been created; production migration history remains unchanged.
+
 ## Reconstructed schema snapshot
 
 The `schema-snapshot/` directory contains catalog-derived SQL for tables, constraints, indexes/RLS/policies, helper function and reference seed. It is useful evidence, but it is not a validated migration chain. The snapshot predates Phase 2 people policies and generated school identifiers. A clean replay has not yet been tested.
