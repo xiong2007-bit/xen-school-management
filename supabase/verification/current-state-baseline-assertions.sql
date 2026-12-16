@@ -52,6 +52,8 @@ BEGIN
 
   SELECT count(*) INTO v FROM public.roles WHERE school_id IS NULL;
   IF v <> 18 THEN RAISE EXCEPTION 'Expected 18 global role templates, got %', v; END IF;
+  IF EXISTS (SELECT 1 FROM public.roles WHERE school_id IS NOT NULL)
+  THEN RAISE EXCEPTION 'Clean baseline must not contain tenant-specific roles'; END IF;
 
   SELECT count(*) INTO v FROM public.permissions;
   IF v <> 47 THEN RAISE EXCEPTION 'Expected 47 permission keys, got %', v; END IF;
@@ -63,7 +65,8 @@ BEGIN
   SELECT count(*) INTO v FROM public.currency_definitions;
   IF v <> 11 THEN RAISE EXCEPTION 'Expected 11 currency definitions, got %', v; END IF;
 
-  IF (SELECT count(*) FROM public.schools) <> 0
+  IF (SELECT count(*) FROM public.school_student_counters) <> 0
+    OR (SELECT count(*) FROM public.schools) <> 0
     OR (SELECT count(*) FROM public.students) <> 0
     OR (SELECT count(*) FROM public.guardians) <> 0
     OR (SELECT count(*) FROM public.staff) <> 0
@@ -101,6 +104,14 @@ BEGIN
   IF has_function_privilege('anon','private.has_school_permission(uuid,text)','EXECUTE')
     OR NOT has_function_privilege('authenticated','private.has_school_permission(uuid,text)','EXECUTE')
   THEN RAISE EXCEPTION 'Permission helper grants are incorrect'; END IF;
+
+  IF has_function_privilege('anon','private.is_school_member(uuid)','EXECUTE')
+    OR NOT has_function_privilege('authenticated','private.is_school_member(uuid)','EXECUTE')
+  THEN RAISE EXCEPTION 'Membership helper grants are incorrect'; END IF;
+
+  IF NOT has_function_privilege('anon','public.assign_school_code()','EXECUTE')
+    OR NOT has_function_privilege('authenticated','public.assign_school_code()','EXECUTE')
+  THEN RAISE EXCEPTION 'School-code trigger function default grants are incorrect'; END IF;
 
   IF has_function_privilege('anon','public.assign_student_number()','EXECUTE')
     OR has_function_privilege('authenticated','public.assign_student_number()','EXECUTE')
