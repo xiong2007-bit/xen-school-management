@@ -41,7 +41,6 @@ Read from the Supabase migration ledger on 16 December 2026:
 | 20261215081432 | phase_2_school_id_and_student_number_generation_hardening |
 | 20261215081534 | phase_2_enforce_server_generated_school_codes |
 
-**Ledger note:** The actual tool output identifies the entry at version `20261121045447` as `0012_currency_reference_seed`; the duplicate-looking sequence in this table is retained exactly as returned and must be cross-checked against the original ledger before the final manifest is approved.
 
 ### 2.2 Current repository migration directory
 
