@@ -272,3 +272,26 @@ A read-only ACL inspection found:
 
 The four reconstructed snapshot SQL files contain no GRANT, REVOKE or ALTER DEFAULT PRIVILEGES statements. This is an additional reason they cannot be used alone as a clean-install baseline. The broad grants are recorded here for parity only; they are a separate P0.2 security-review item and must not be silently tightened or widened during P0.1.
 
+
+
+## 2.9 Candidate baseline static inventory (not a runtime test)
+
+A non-executing static review of `supabase/baselines/current-state-baseline-candidate.sql` found:
+
+| Statement/object group | Candidate count |
+|---|---:|
+| Public CREATE TABLE statements | 209 |
+| ADD CONSTRAINT statements | 851 |
+| Explicit CREATE INDEX statements | 410 |
+| CREATE POLICY statements across baseline and policy replacements | 195 |
+| DROP POLICY statements for policy replacement | 12 |
+| Application CREATE FUNCTION statements | 6 |
+| CREATE SEQUENCE statements | 1 |
+| RLS enable statements | 210 |
+| Public application triggers | 7 (2 explicit plus 5 created by a controlled DO loop) |
+
+The 410 index statements comprise the 409 reconstructed explicit indexes plus the later school-code unique index. The 195 policy creations include the six old policies being replaced and re-created in the Phase 2 sequence; the expected final live policy count is 183.
+
+The candidate contains no `DROP TABLE`, `TRUNCATE` or production-data deletion statement. Its school-provisioning function contains INSERT statements that execute only when a user invokes the RPC after installation; they are not executed during baseline creation. The top-level seed is limited to global roles, permissions, global role-permission mappings and currency definitions. The identifier migration's counter backfill selects from schools and creates no tenant rows on a clean database.
+
+These are static source checks only. They do not prove the SQL parses or replays successfully. The disposable CI replay and assertions must pass before the candidate is promoted.
