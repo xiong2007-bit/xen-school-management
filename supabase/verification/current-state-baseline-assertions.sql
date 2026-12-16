@@ -29,6 +29,18 @@ BEGIN
     WHERE n.nspname='public' AND c.relkind='r' AND c.relrowsecurity;
   IF v <> 209 THEN RAISE EXCEPTION 'Expected RLS enabled on all 209 public tables, got %', v; END IF;
 
+  IF NOT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='private' AND c.relname='school_student_counters' AND c.relrowsecurity)
+  THEN RAISE EXCEPTION 'Private student counter table must have RLS enabled'; END IF;
+
+  SELECT count(*) INTO v FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relkind='r' AND c.relrowsecurity
+      AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname='public' AND p.tablename=c.relname);
+  IF v <> 40 THEN RAISE EXCEPTION 'Expected 40 default-deny public tables without policies, got %', v; END IF;
+
+  IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='private' AND tablename='school_student_counters')
+  THEN RAISE EXCEPTION 'Private student counter table must remain default-deny'; END IF;
+
   SELECT count(*) INTO v FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
     WHERE n.nspname IN ('public','private');
   IF v <> 6 THEN RAISE EXCEPTION 'Expected 6 application functions, got %', v; END IF;
@@ -97,6 +109,19 @@ BEGIN
 
   IF has_function_privilege('authenticated','private.prevent_school_reassignment()','EXECUTE')
   THEN RAISE EXCEPTION 'School-reassignment trigger function must not be callable by authenticated users'; END IF;
+
+  IF has_table_privilege('anon','private.school_student_counters','SELECT')
+    OR has_table_privilege('authenticated','private.school_student_counters','SELECT')
+    OR has_table_privilege('service_role','private.school_student_counters','SELECT')
+  THEN RAISE EXCEPTION 'Private student counter table must not be directly selectable by API roles'; END IF;
+
+  IF NOT has_table_privilege('anon','public.schools','MAINTAIN')
+    OR NOT has_table_privilege('authenticated','public.schools','MAINTAIN')
+  THEN RAISE EXCEPTION 'PostgreSQL 17 public table default MAINTAIN privilege parity failed'; END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname='pgcrypto')
+    OR NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname='uuid-ossp')
+  THEN RAISE EXCEPTION 'Required pgcrypto or uuid-ossp extension is missing'; END IF;
 
   RAISE NOTICE 'XEN current-state baseline assertions passed.';
 END
