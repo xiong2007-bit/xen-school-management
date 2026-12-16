@@ -67,7 +67,7 @@ Official CLI references:
 
 The current repository does not contain `supabase/config.toml` and has no root `package.json`. The web app has its own application directory, but the Supabase CLI project configuration and repeatable database replay workflow have not yet been established.
 
-Before claiming reproducibility, add a reviewed Supabase CLI configuration and a CI/local verification workflow that:
+A candidate baseline now exists at `supabase/baselines/current-state-baseline-candidate.sql`, with assertions at `supabase/verification/current-state-baseline-assertions.sql` and a disposable local replay workflow at `.github/workflows/supabase-baseline-candidate.yml`. The workflow creates a temporary Supabase CLI project using `supabase init`, so no production link or secret is required. No Actions run has surfaced for this draft PR yet; clean replay remains unverified. The repository still has no committed `supabase/config.toml` and no root `package.json`. Before claiming reproducibility, ensure the workflow executes successfully and retain the following verification steps:
 
 1. Starts a clean disposable Supabase/PostgreSQL environment.
 2. Applies the baseline from an empty database.
