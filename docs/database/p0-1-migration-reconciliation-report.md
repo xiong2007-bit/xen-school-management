@@ -168,3 +168,91 @@ P0.1 is complete only when all of the following are evidenced:
 Read-only inspection was performed against GitHub `main` and the Supabase project on 16 December 2026. A dedicated GitHub remediation branch was created from the observed `main` head. This report is the first evidence artefact on that branch.
 
 No Supabase schema, data, migration history, Auth settings, storage, edge functions or production configuration were changed. No production migration was applied.
+
+
+## 2.6 Detailed catalog comparison against reconstructed snapshots
+
+A second read-only comparison was completed against the live PostgreSQL catalogs.
+
+### Tables and columns
+
+- The reconstructed table snapshot contains all 209 live public table names; no public table name is missing or extra.
+- The snapshot contains 1,563 public columns versus 1,564 live public columns. The only column absent from the snapshot is `public.schools.school_code`.
+- The live database also has one private table, `private.school_student_counters`, which is not part of the public-table snapshot.
+- Both differences are introduced by the identifier-generation work represented in the current combined identifier migration file.
+
+### Constraints
+
+The reconstructed constraint snapshot contains 851 named constraints, matching the 851 live public constraints by name and table:
+
+| Constraint type | Live count |
+|---|---:|
+| Primary keys | 209 |
+| Foreign keys | 445 |
+| Unique constraints | 130 |
+| Check constraints | 67 |
+| **Total** | **851** |
+
+All 851 names and table mappings match. The 67 check constraints also have matching string-literal values; differences found by a simple text comparison are PostgreSQL formatting/parenthesis differences, not identified rule-value changes.
+
+### Indexes
+
+The raw count of 749 live indexes must not be compared directly with the 409 explicit `CREATE INDEX` statements in the snapshot:
+
+- All 409 explicit snapshot index names exist in the live database, and all 409 definitions compared match.
+- The additional 340 live index entries comprise 209 primary-key backing indexes, 130 unique-constraint backing indexes, and the standalone unique index `schools_school_code_uidx`.
+- The `schools_school_code_uidx` index is introduced by the identifier-generation migration and is therefore correctly absent from the older reconstructed snapshot.
+
+No missing ordinary/secondary index was identified in this name-and-definition comparison.
+
+### RLS policies
+
+The snapshot has 171 policies; the live database has 183.
+
+The difference is fully concentrated in six people-management tables. The older snapshot has one broad `tenant_select` policy on each of:
+
+- `students`
+- `guardians`
+- `guardian_student_links`
+- `staff`
+- `staff_employment`
+- `student_enrolments`
+
+The live database no longer has those six broad policies. They have been replaced by 18 permission-aware SELECT/INSERT/UPDATE policies represented by the two Phase 2 migration files (`20261215074507` and `20261215074518`). The second migration corrects the qualification of outer-table `school_id` references in cross-table checks. This is a real, expected post-snapshot difference and must be included in any current-state baseline.
+
+### Functions, triggers and private objects
+
+The live database has six application functions across `public` and `private`:
+
+- `private.is_school_member` — present in the reconstructed function snapshot.
+- `public.provision_school_for_current_user` — introduced by the provisioning migration; the live body contains an additional no-op active-membership existence block not present in the committed source file.
+- `private.has_school_permission` — introduced by the Phase 2 people permissions migration.
+- `public.assign_school_code`, `public.assign_student_number`, and `private.prevent_school_reassignment` — represented by the combined identifier-generation migration.
+
+The live database has seven non-internal public triggers: school-code generation/immutability, student-number generation, and five school-reassignment prevention triggers across students, guardians, guardian-student links, staff and staff employment. The private student-counter table is RLS-enabled and has no authenticated/anonymous grants.
+
+### Reference data
+
+The reconstructed seed contains 18 global role templates, 45 permission keys and 11 currency definitions. The live database contains the same 18 global role templates and 11 currencies, plus two permission keys added by Phase 2: `staff.view` and `staff.manage`.
+
+The live database has two additional school-specific owner roles for its two existing schools. These are tenant-provisioning records, not extra global role templates, and should not be hard-coded into a clean-install seed.
+
+### Installed extensions and RLS state
+
+The project has five installed extensions/language entries reported by the catalog: `pgcrypto`, `uuid-ossp`, `supabase_vault`, `pg_stat_statements` and `plpgsql`. The other extensions returned by the extension catalogue are available but not installed.
+
+All 209 public base tables have RLS enabled; none has FORCE ROW LEVEL SECURITY enabled. The Security Advisor currently reports 40 public tables plus the private student-counter table with RLS enabled and no policies. Those tables are default-deny and must not receive blanket tenant policies merely to silence the advisor.
+
+## 2.7 Refined migration-source classification
+
+The evidence supports the following classification:
+
+| Live ledger entries | Repository evidence | Classification |
+|---|---|---|
+| 20261121044705 through 20261121045447 (12 bootstrap entries) | Reconstructed table, constraint, index/policy and reference-seed snapshots; no original authored SQL files located in the current Git history | Historical source not recovered; catalog reconstruction available, not exact original migration source |
+| 20261121052345 `v1_verified_school_owner_provisioning` | Committed file uses version `20261121051000`; live function has an extra no-op block | Source recovered with version mismatch and small body drift; do not claim byte-identical history |
+| 20261215074507 `phase_2_people_permissions_and_crud_rls` | Matching committed file | Source recovered; compare final deployed definitions against it |
+| 20261215074518 `phase_2_fix_school_scoped_link_checks` | Matching committed file | Source recovered; compare final deployed definitions against it |
+| 20261215081432 and 20261215081534 identifier migrations | One combined file at `20261215103000` | Current-state implementation represented, but original per-migration source/version provenance is not preserved |
+
+The four reconstructed snapshots are useful catalog evidence and largely match the pre-Phase-2 table/constraint/index baseline. They are not the complete current schema on their own. The current baseline must combine verified snapshot objects with the post-snapshot migrations and must preserve the exact live policy/function/trigger state.
