@@ -1,0 +1,170 @@
+# P0.1 — Migration Reconciliation Evidence Report
+
+**Project:** XEN SCHOOL MANAGEMENT  
+**Date:** 16 December 2026  
+**Status:** Investigation complete; reconciliation design in progress  
+**Branch:** `remediation/p0-1-migration-reconciliation`  
+**Production changes:** None  
+**Data changes:** None
+
+## 1. Executive finding
+
+The live Supabase database has 17 applied migration-history entries. The current `main` branch has four substantive SQL files in `supabase/migrations/`. The live schema is therefore not reproducible from the current repository migration directory.
+
+This is not only a missing-file problem. At least one committed migration has a different version and SQL body from the corresponding live migration, and two live identifier-hardening migrations do not have matching individual source files in the migration directory.
+
+**Do not run `supabase db push`, replay the current migration directory against production, reset production, or mark migrations as applied as a shortcut.** The repository files and live database must first be reconciled against catalog evidence.
+
+## 2. Evidence captured
+
+### 2.1 Live migration history
+
+Read from the Supabase migration ledger on 16 December 2026:
+
+| Version | Applied migration name |
+|---|---|
+| 20261121044705 | 0001_foundation_people_academics_attendance_assessment |
+| 20261121044840 | 0002_admissions_school_finance_core |
+| 20261121044935 | 0003_cms_portals_communications |
+| 20261121045010 | 0004_optional_services_restricted_health |
+| 20261121045032 | 0005_saas_billing_and_operations |
+| 20261121045103 | 0006_foreign_key_indexes |
+| 20261121045124 | 0007_rls_membership_helper_fix |
+| 20261121045151 | 0008_additional_blueprint_tables |
+| 20261121045254 | 0009_global_role_and_permission_catalog |
+| 20261121045424 | 0010_default_role_permission_templates |
+| 20261121045438 | 0011_currency_reference_seed |
+| 20261121045447 | 0012_currency_reference_seed |
+| 20261121052345 | v1_verified_school_owner_provisioning |
+| 20261215074507 | phase_2_people_permissions_and_crud_rls |
+| 20261215074518 | phase_2_fix_school_scoped_link_checks |
+| 20261215081432 | phase_2_school_id_and_student_number_generation_hardening |
+| 20261215081534 | phase_2_enforce_server_generated_school_codes |
+
+**Ledger note:** The actual tool output identifies the entry at version `20261121045447` as `0012_currency_reference_seed`; the duplicate-looking sequence in this table is retained exactly as returned and must be cross-checked against the original ledger before the final manifest is approved.
+
+### 2.2 Current repository migration directory
+
+The current `main` branch contains these four substantive migration files:
+
+- `20261121051000_v1_verified_school_owner_provisioning.sql`
+- `20261215074507_phase_2_people_permissions_and_crud_rls.sql`
+- `20261215074518_phase_2_fix_school_scoped_link_checks.sql`
+- `20261215103000_generated_school_and_student_identifiers.sql`
+
+The current directory does not contain authored source files for the first twelve bootstrap migrations or individual source files for the two live identifier-hardening migration versions.
+
+### 2.3 Proven source mismatches
+
+1. **School-owner provisioning:** the repository file is versioned `20261121051000`; the live ledger records the same migration name at `20261121052345`. The committed file is not byte-for-byte/semantically identical to the live function definition: the live function includes an additional active-membership existence block (currently a no-op) that is absent from the committed file.
+2. **People permissions and CRUD RLS:** repository file timestamp and name match the live ledger entry at `20261215074507`.
+3. **School-scoped link checks:** repository file timestamp and name match the live ledger entry at `20261215074518`.
+4. **Identifier hardening:** the live ledger records two migrations at `20261215081432` and `20261215081534`. The repository instead contains a later combined file at `20261215103000`. The combined file must not be assumed to be an exact replacement for both applied migrations without a catalog-level comparison.
+
+Catalog inspection confirms live objects including:
+
+- `public.assign_school_code()`
+- `public.assign_student_number()`
+- `private.prevent_school_reassignment()`
+- `public.schools_assign_school_code` trigger
+- `public.students_assign_student_number` trigger
+- school-reassignment prevention triggers on students, guardians, guardian-student links, staff and staff employment
+- `private.school_student_counters`
+- non-null school/student human-readable identifiers and uniqueness indexes
+
+The live function definitions and trigger definitions are evidence of deployed state; they are not substitutes for the complete original migration source.
+
+### 2.4 Reconstructed schema snapshot
+
+The repository contains four catalog-reconstructed SQL files under `supabase/schema-snapshot/` (tables; constraints; indexes/RLS/policies; functions/reference seed).
+
+Repository documentation explicitly says these are reconstructed catalog snapshots, not validated executable migrations. Git history also records that reconstructed SQL was removed from the migration queue to avoid accidental application. These files must remain outside `supabase/migrations/` until independently reviewed, corrected and tested. They are useful evidence, not authoritative authored history.
+
+### 2.5 Current live database counts
+
+Read-only catalog/data queries returned:
+
+| Measure | Live result |
+|---|---:|
+| Public base tables | 209 |
+| Public tables with RLS enabled | 209 |
+| Public RLS policies | 183 |
+| Schools | 2 |
+| Students | 5 |
+| Guardians | 5 |
+| Staff | 4 |
+| Student enrolments | 0 |
+| School memberships | 2 |
+
+The current documentation still describes 13 migrations, 171 policies and no school/student data. Those statements are stale relative to the live queries above and must be updated after the reconciliation baseline is accepted.
+
+## 3. Root cause classification
+
+- **Missing historical source:** the original twelve bootstrap SQL files are not present in the current migration directory. The schema snapshot is reconstructed and does not establish their exact original SQL.
+- **Version mismatch:** the provisioning migration filename version differs from the live ledger version.
+- **Source drift:** the committed provisioning SQL differs from the live function definition.
+- **Unrepresented live changes:** two identifier-hardening migration versions do not have matching individual source files in the migration directory.
+- **Documentation drift:** current database status documents understate the live migration, policy and data counts.
+- **Reproducibility not demonstrated:** no clean empty-database replay has been evidenced.
+
+## 4. Safe reconciliation strategy
+
+### Phase A — Preserve and capture
+
+1. Preserve the production database and its existing data; do not reset or rewrite migration history.
+2. Capture a fresh schema-only baseline from the live catalog, including schemas, extensions, tables, columns, defaults, constraints, indexes, sequences, policies, grants, functions, triggers, views and reference data.
+3. Capture migration-ledger rows independently and verify the apparent duplicate/mislabelled seed entry before finalising the version/name manifest.
+4. Record row counts and integrity checks for the live school, student, guardian, staff and enrolment records.
+
+### Phase B — Recover and classify sources
+
+1. Search repository history, PRs, workflow artefacts and approved project documents for the original twelve migration sources.
+2. Compare each recovered source with the live catalog. A source is authoritative only when its relationship to the deployed objects can be demonstrated.
+3. Compare both identifier-hardening ledger entries with the current catalog and the combined repository file.
+4. Keep unrecoverable source SQL explicitly labelled as unrecovered; do not fabricate original migration history.
+
+### Phase C — Establish a reproducible baseline
+
+1. Build a clean-install baseline from verified catalog definitions and approved design decisions, with ordered dependencies.
+2. Keep the baseline separate from the historical migration ledger. Clearly document whether it is a new-install baseline, an upgrade path, or both.
+3. Validate the baseline on a disposable PostgreSQL/Supabase environment. Do not use production for clean replay.
+4. Compare the resulting schema against the live catalog, including policies, grants, function security modes, triggers, extensions and reference rows.
+5. Only after the clean replay and schema diff pass, publish a reviewed migration manifest and an explicit upgrade strategy for existing installations.
+
+### Phase D — Documentation and release gate
+
+1. Update `docs/database/live-project-bootstrap-status.md`, `docs/database/migration-manifest.md`, `supabase/README.md` and the relevant root README sections with verified facts.
+2. Add a repeatable verification procedure and evidence for fresh install and upgrade.
+3. Require independent review of security-sensitive SQL and confirmation that live records remain intact.
+4. Keep Milestone C blocked until P0.1 is accepted and the separate P0.2 tenant-isolation/security gate is passed.
+
+## 5. Hard safety constraints
+
+- No production `DROP`, `TRUNCATE`, reset, restore, destructive `ALTER`, or data rewrite as part of migration reconciliation.
+- No manual edits to `supabase_migrations.schema_migrations` to conceal drift.
+- No use of `migration repair` or equivalent ledger mutation until the intended source-to-ledger mapping is proven and a rollback/recovery plan is approved.
+- No blind replay of reconstructed SQL.
+- No service-role credentials or secrets in Git.
+- All future schema changes must be created as versioned migrations, reviewed, tested on a disposable database and verified after application.
+- Production schema changes require a separate change review and explicit go-ahead after the test evidence is available.
+
+## 6. Acceptance criteria for P0.1
+
+P0.1 is complete only when all of the following are evidenced:
+
+- [ ] The exact 17-row live migration ledger has been independently verified, including the initial seed migration names.
+- [ ] Each applied migration is classified as source recovered, source reconstructed-and-verified, or source unrecovered.
+- [ ] The live provisioning function and its migration source are reconciled.
+- [ ] Both live identifier-hardening migrations are represented by verified source or explicitly superseded by an approved baseline/upgrade design.
+- [ ] A clean disposable database can be built from the approved baseline.
+- [ ] A schema comparison demonstrates parity for tables, columns, constraints, indexes, sequences, RLS, policies, grants, functions, triggers, views, extensions and required reference data.
+- [ ] Upgrade strategy for an existing installation is documented without resetting or rewriting production history.
+- [ ] Current documentation matches the verified live state.
+- [ ] Existing production school/student/guardian/staff data is confirmed unchanged.
+- [ ] Independent technical review signs off the baseline and upgrade plan.
+
+## 7. Work performed for this report
+
+Read-only inspection was performed against GitHub `main` and the Supabase project on 16 December 2026. A dedicated GitHub remediation branch was created from the observed `main` head. This report is the first evidence artefact on that branch.
+
+No Supabase schema, data, migration history, Auth settings, storage, edge functions or production configuration were changed. No production migration was applied.
