@@ -25,6 +25,8 @@
 18. [Proposed first-release/pilot scope](proposed-first-release-scope.md)
 19. [Stage 3 pilot workflows, user stories and acceptance criteria](pilot-workflows-user-stories-acceptance-criteria.md)
 20. [Stage 3 pilot workflow validation and sign-off plan](pilot-workflow-validation-signoff.md)
+21. [P0.1 migration reconciliation evidence report](p0-1-migration-reconciliation-report.md)
+22. [P0.1 current-state baseline strategy](p0-1-baseline-strategy.md)
 
 ## Coverage
 The specification covers platform/tenant model; users, roles and access; students, guardians, verified links, emergency contacts/legal restrictions, enrolments and staff; academic programmes/calendars/terms/events, classes/subjects, timetable periods/rooms/versioned schedules; attendance; configurable assessment/grading/promotion/report templates; admissions and fee snapshots; school finance, currency conversions and accounting; website builder/reusable blocks/CMS/domains/translations/forms; parent/student portals and communications/read receipts/moderation; library, transport, boarding, meals, clubs, activities and trips; restricted health/safeguarding; documents, service desk; XEN subscriptions/usage; audit/security/consent/exports/deletion/jobs/webhooks/backups; and file metadata. School groups and student portal features are explicitly future/optional.
