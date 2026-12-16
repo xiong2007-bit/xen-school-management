@@ -95,7 +95,7 @@ Read-only catalog/data queries returned:
 | Student enrolments | 0 |
 | School memberships | 2 |
 
-The current documentation still describes 13 migrations, 171 policies and no school/student data. Those statements are stale relative to the live queries above and must be updated after the reconciliation baseline is accepted.
+Several historical 21 November documents still contain the earlier 13-migration, 171-policy and no-record figures. Current summary documents are being synchronised in this remediation branch; the dated historical notes remain as an audit trail and are superseded by the 16 December update.
 
 ## 3. Root cause classification
 
