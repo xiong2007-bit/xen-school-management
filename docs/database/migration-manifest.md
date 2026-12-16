@@ -69,7 +69,7 @@ The live project has 17 applied migration-history entries, 209 public tables wit
 
 ## Review items before authorizing SQL
 
-- Reconcile the proposed logical model against the live 209-table scaffold and 13 applied migration records. Identify normalized entities vs JSONB placeholder tables, source exact applied SQL, baseline diff and clean replay.
+- Reconcile the proposed logical model against the live 209-table scaffold and 17 applied migration records. Identify normalized entities vs JSONB placeholder tables, source exact applied SQL, baseline diff and clean replay.
 - Confirm database version/extensions, region/tier, API exposure, migration tooling, pooling, Auth configuration, quotas, cost and performance.
 - Approve exact schema namespaces/grants, tenant context helper, role/JWT claims, RLS and permission keys.
 - Approve supplemental proposed entities or remove them; sync dictionary/relationship docs first.
