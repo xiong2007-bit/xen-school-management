@@ -31,12 +31,20 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/xen-baseline"
           cd "$RUNNER_TEMP/xen-baseline"
-          supabase init
+          supabase init --force
+          mkdir -p supabase
+          if [ ! -f supabase/config.toml ] && [ -f config.toml ]; then
+            mv config.toml supabase/config.toml
+          fi
+          if [ ! -f supabase/config.toml ]; then
+            echo "Supabase CLI did not generate supabase/config.toml" >&2
+            find . -maxdepth 3 -type f -name config.toml -print
+            exit 1
+          fi
           if grep -q '^major_version = ' supabase/config.toml; then
             sed -i -E 's/^major_version = .*/major_version = 17/' supabase/config.toml
           else
-            echo "Could not find database major_version in generated Supabase config" >&2
-            exit 1
+            printf '\\n[db]\\nmajor_version = 17\\n' >> supabase/config.toml
           fi
           mkdir -p supabase/migrations
           cp "$GITHUB_WORKSPACE/supabase/baselines/current-state-baseline-candidate.sql" \
