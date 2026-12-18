@@ -3,6 +3,8 @@ name: Supabase baseline candidate verification
 on:
   pull_request:
     paths:
+      - 'supabase/migrations/**'
+      - 'supabase/migrations-archive/**'
       - 'supabase/baselines/**'
       - 'supabase/verification/**'
       - '.github/workflows/supabase-baseline-candidate.yml'
@@ -65,8 +67,7 @@ jobs:
           [auth.email]
           enable_signup = true
           EOF
-          cp "$GITHUB_WORKSPACE/supabase/baselines/current-state-baseline-candidate.sql" \
-            supabase/migrations/20261216190000_current_state_baseline.sql
+          cp "$GITHUB_WORKSPACE"/supabase/migrations/*.sql supabase/migrations/
 
       - name: Start disposable Supabase stack
         working-directory: ${{ runner.temp }}/xen-baseline
