@@ -1,3 +1,4 @@
+-- Clean-install baseline generated from the verified current-state catalog.
 -- XEN SCHOOL MANAGEMENT — CURRENT-STATE BASELINE CANDIDATE
 -- Generated from read-only live catalog comparisons and the reviewed repository snapshots.
 -- NOT AN ACTIVE MIGRATION. NOT VALIDATED BY A CLEAN REPLAY YET.
