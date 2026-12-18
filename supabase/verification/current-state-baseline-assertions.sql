@@ -65,7 +65,7 @@ BEGIN
   SELECT count(*) INTO v FROM public.currency_definitions;
   IF v <> 11 THEN RAISE EXCEPTION 'Expected 11 currency definitions, got %', v; END IF;
 
-  IF (SELECT count(*) FROM public.school_student_counters) <> 0
+  IF (SELECT count(*) FROM private.school_student_counters) <> 0
     OR (SELECT count(*) FROM public.schools) <> 0
     OR (SELECT count(*) FROM public.students) <> 0
     OR (SELECT count(*) FROM public.guardians) <> 0
