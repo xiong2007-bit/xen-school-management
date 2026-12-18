@@ -1,0 +1,8 @@
+-- XEN SCHOOL MANAGEMENT migration-history bridge
+-- Historical ledger entry: 20261121045424 0010_global_role_and_permission_catalog
+--
+-- This is an intentional no-op bridge, NOT the original historical SQL.
+-- The original source was unavailable or is preserved separately in the
+-- reconciliation archive. The complete current schema is installed by the
+-- following current-state baseline migration after all 17 ledger versions.
+-- Do not add schema changes to this bridge.
