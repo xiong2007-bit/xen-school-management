@@ -1,0 +1,8 @@
+-- XEN SCHOOL MANAGEMENT migration-history bridge
+-- Historical production ledger entry: 20261215074507 phase_2_people_permissions_and_crud_rls
+--
+-- Intentional no-op. This file is NOT the original historical SQL.
+-- The original source is preserved byte-for-byte under
+-- supabase/migrations-archive/pre-reconciliation/.
+-- The complete current schema is installed by the final current-state baseline.
+-- Do not add schema changes to this bridge.
