@@ -1,0 +1,8 @@
+-- XEN SCHOOL MANAGEMENT migration-history bridge
+-- Historical production ledger entry: 20261215081534 phase_2_enforce_server_generated_school_codes
+--
+-- Intentional no-op. This file is NOT the original historical SQL.
+-- The original source, where present in the repository, is preserved byte-for-byte
+-- under supabase/migrations-archive/pre-reconciliation/.
+-- The complete current schema is installed by the final current-state baseline.
+-- Do not add schema changes to this bridge.

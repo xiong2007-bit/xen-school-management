@@ -19,7 +19,7 @@ XEN SCHOOL MANAGEMENT is a multi-tenant school-management SaaS for Zimbabwe-firs
 
 **Backend scaffold:** Cloudflare Worker `xen-school` provides `GET /health`, `GET /api/v1/me`, and authenticated `GET /api/v1/schools`. Write APIs and secure onboarding are not yet enabled.
 
-**Live database baseline:** Supabase project `xen-school` has 209 public tables with RLS enabled. The current database has no school/student demo records. The schema snapshot in `supabase/schema-snapshot/` is reconstructed and for review only—not executable migrations.
+**Live database baseline:** Supabase project `xen-school` has 209 public tables with RLS enabled and 17 applied migration-history entries. Live school and people records now exist; there are currently no student enrolments. The schema snapshots in `supabase/schema-snapshot/` are reconstructed evidence, not executable migrations. Migration reconciliation and clean replay are still in progress; see the [P0.1 evidence report](docs/database/p0-1-migration-reconciliation-report.md) and [baseline strategy](docs/database/p0-1-baseline-strategy.md).
 
 ## Local development
 

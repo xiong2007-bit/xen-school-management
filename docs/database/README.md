@@ -25,6 +25,8 @@
 18. [Proposed first-release/pilot scope](proposed-first-release-scope.md)
 19. [Stage 3 pilot workflows, user stories and acceptance criteria](pilot-workflows-user-stories-acceptance-criteria.md)
 20. [Stage 3 pilot workflow validation and sign-off plan](pilot-workflow-validation-signoff.md)
+21. [P0.1 migration reconciliation evidence report](p0-1-migration-reconciliation-report.md)
+22. [P0.1 current-state baseline strategy](p0-1-baseline-strategy.md)
 
 ## Coverage
 The specification covers platform/tenant model; users, roles and access; students, guardians, verified links, emergency contacts/legal restrictions, enrolments and staff; academic programmes/calendars/terms/events, classes/subjects, timetable periods/rooms/versioned schedules; attendance; configurable assessment/grading/promotion/report templates; admissions and fee snapshots; school finance, currency conversions and accounting; website builder/reusable blocks/CMS/domains/translations/forms; parent/student portals and communications/read receipts/moderation; library, transport, boarding, meals, clubs, activities and trips; restricted health/safeguarding; documents, service desk; XEN subscriptions/usage; audit/security/consent/exports/deletion/jobs/webhooks/backups; and file metadata. School groups and student portal features are explicitly future/optional.
@@ -98,6 +100,13 @@ The user explicitly authorized initial infrastructure and database implementatio
 - **Stage 4 outcome:** planning documents drafted and committed for review. Implementation readiness remains **NO-GO** pending stakeholder validation, required evidence and explicit authorization. Documentation only; no code, migrations, CI, infrastructure, deployment or imports created.
 
 
-## Live implementation status (21 November 2026)
+## Current live implementation status (16 December 2026)
+
+- [Current live verification update](live-project-bootstrap-status.md): 17 applied migration-history entries; 209 public tables with RLS enabled; one private counter table; 183 public policies; 851 constraints; 749 indexes; 18 global role templates, 47 permissions, 127 global role-permission mappings and 11 currency rows.
+- Current records: two schools, five students, five guardians, four staff, two memberships and no student enrolments.
+- Four substantive migration SQL files are present in the repository; the original twelve bootstrap sources are not in Git history. P0.1 reconciliation and clean replay remain open.
+- [P0.1 migration reconciliation evidence](p0-1-migration-reconciliation-report.md) and [current-state baseline strategy](p0-1-baseline-strategy.md) track the remediation. The 21 November status section below is historical.
+
+## Historical live implementation status (21 November 2026)
 
 - [Live project bootstrap and migration status](live-project-bootstrap-status.md): Supabase bootstrap reports 13 applied migration-history entries, 209 public tables with RLS, 171 policies, 163 tenant-select policies, 18 role templates, 45 permissions and 123 mappings; no school data loaded. The read-only Cloudflare Worker API scaffold is deployed; live HTTP smoke testing remains pending. Only the verified school-owner provisioning SQL is currently mirrored as authored migration; the catalog snapshot is reconstructed and clean replay remains unverified.
