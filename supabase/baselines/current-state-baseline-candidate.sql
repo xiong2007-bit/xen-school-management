@@ -3980,7 +3980,8 @@ insert into public.permissions(permission_key,description) values
 ('users.manage','Invite, suspend and manage school users')
 on conflict(permission_key) do nothing;
 insert into public.role_permissions(role_id,permission_id)
-select r.id,p.id from public.roles r join public.permissions p on p.permission_key=rp.permission_key
+select r.id,p.id
+from public.roles r
 join (values
 ('activity_coordinator','activities.manage'),
 ('activity_coordinator','students.view'),
@@ -4106,6 +4107,7 @@ join (values
 ('website_publisher','cms.manage'),
 ('website_publisher','cms.publish')
 ) rp(role_key,permission_key) on rp.role_key=r.role_key
+join public.permissions p on p.permission_key=rp.permission_key
 where r.school_id is null on conflict do nothing;
 insert into public.currency_definitions(currency_code,currency_name,minor_unit_digits,active) values
 ('AUD','Australian Dollar',2,true),
